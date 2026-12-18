@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>FOGLINE — Relational Deduction</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #09090b;
+    --panel: #050506;
+    --border: #1f1f23;
+    --text: #e4e4e7;
+    --muted: #71717a;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+    --cyan: #38bdf8;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { color: var(--accent); font-weight: 700; letter-spacing: 0.16em; }
+  .metrics { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .metrics b { color: var(--text); font-weight: 600; }
+  .metrics b.amber { color: var(--accent); }
+  .metrics b.ok { color: var(--ok); }
+  .metrics b.crit { color: var(--danger); }
+
+  main {
+    flex: 1;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .box.wide { grid-column: 1 / -1; }
+  .box.hidden { display: none; }
+  .box-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 9px;
+    padding: 2px 6px;
+    border: 1px solid #2e2e34;
+    color: var(--cyan);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .tag.warn { border-color: #4c3309; color: var(--accent); background: #140e03; }
+  .tag.crit { border-color: #4c1414; color: var(--danger); background: #160707; }
+  .tag.ok { border-color: #144c26; color: var(--ok); background: #06170c; }
+
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .guide-step {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: #d4d4d8;
+  }
+  .guide-step strong {
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .guide-step i { color: var(--cyan); font-style: normal; }
+
+  svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 560 / 320;
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    touch-action: manipulation;
+  }
+  .node-g { cursor: pointer; }
+  .clues {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 270px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .clue {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    font-size: 12px;
+    color: #d4d4d8;
+    border-left: 2px solid #3f3f46;
+  }
+  .clue.lie-revealed {
+    border-left-color: var(--danger);
+    background: #140707;
+  }
+  .clue b { color: var(--accent); }
+  .clue i { color: var(--cyan); font-style: normal; }
+
+  /* Step-by-Step Solution Walkthrough */
+  .steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .step-item {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 10px 12px;
+    border-left: 2px solid var(--accent);
+    font-size: 12px;
+    color: #d4d4d8;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .step-item.lie-step {
+    border-left-color: var(--danger);
+    background: #140707;
+  }
+  .step-item.final-step {
+    border-left-color: var(--ok);
+    background: #06170c;
+  }
+  .step-head {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .step-item.lie-step .step-head { color: var(--danger); }
+  .step-item.final-step .step-head { color: var(--ok); }
+  .step-item b { color: var(--text); }
+  .step-item i { color: var(--cyan); font-style: normal; }
+
+  .assign-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+  }
+  .assign-card {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .assign-card.selected { border-color: var(--accent); }
+  .assign-card.locked-ok { border-color: var(--ok); background: #06170c; }
+  .assign-card.locked-rev { border-color: var(--accent); background: #140e03; }
+  .assign-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  select {
+    font-family: inherit;
+    background: #000;
+    color: var(--text);
+    border: 1px solid #2e2e34;
+    padding: 7px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    width: 100%;
+    min-height: 36px;
+  }
+  select:focus { outline: none; border-color: var(--accent); }
+  .bar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button {
+    font-family: inherit;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid #2e2e34;
+    padding: 8px 12px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: #140e03; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  button.primary:hover:not(:disabled) { background: #fbbf24; border-color: #fbbf24; color: #000; }
+  button.active-timer { border-color: var(--ok); color: var(--ok); }
+  .status {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    font-size: 12px;
+    color: #d4d4d8;
+    word-break: break-word;
+  }
+  .status b.ok { color: var(--ok); }
+  .status b.bad { color: var(--danger); }
+  .status b.amber { color: var(--accent); }
+
+  /* Stats & Problem Sets Drawer */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 820px;
+    max-height: 88vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+  .stat-tile {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-tile span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .stat-tile b { font-size: 18px; color: var(--accent); }
+  .sets-list {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    max-height: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .set-row {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .set-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .set-sol { color: #a1a1aa; font-size: 10px; word-break: break-word; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* ==================== TABLET ==================== */
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; }
+    .guide-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ==================== MOBILE ==================== */
+  @media (max-width: 640px) {
+    header {
+      padding: 10px 12px;
+      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .brand { text-align: left; font-size: 12px; }
+    .metrics {
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+    }
+    header .btns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      width: 100%;
+      gap: 6px;
+    }
+    header .btns button {
+      width: 100%;
+      padding: 9px 6px;
+      font-size: 10px;
+      text-align: center;
+      min-height: 40px;
+    }
+    #btn-timer { grid-column: 1 / -1; }
+
+    main {
+      padding: 10px 10px 84px 10px;
+      gap: 10px;
+    }
+    .box { padding: 12px; gap: 10px; }
+    .guide-grid { grid-template-columns: 1fr; }
+    .clues { max-height: 220px; }
+    .clue { font-size: 12px; padding: 10px; }
+
+    .assign-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .assign-card { padding: 9px; gap: 7px; }
+    select {
+      font-size: 16px;
+      min-height: 42px;
+    }
+
+    .action-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(9, 9, 11, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      backdrop-filter: blur(8px);
+    }
+    .action-bar .action-hint { display: none; }
+    .action-bar .btns {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+    .action-bar .btns button {
+      width: 100%;
+      min-height: 44px;
+      font-size: 11px;
+      padding: 10px 8px;
+    }
+
+    .modal {
+      padding: 14px;
+      max-height: 92vh;
+    }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+
+    footer {
+      padding: 10px 12px 90px 12px;
+      font-size: 9px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .assign-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">FOGLINE · DEDUCTION WEB</span>
+  <div class="metrics">
+    <span>LVL <b id="m-lvl" class="amber">1</b></span>
+    <span>CASE <b id="m-case">1</b></span>
+    <span>SWEEPS <b id="m-sweeps" class="amber">4</b></span>
+    <span>SOLVED <b id="m-solved" class="ok">0</b></span>
+    <span id="m-noise" class="tag">CLEAN LOG</span>
+  </div>
+  <div class="btns">
+    <button id="btn-timer" class="active-timer" onclick="toggleTimer()">⏱ <span id="t-clock">00:00</span> · RUN</button>
+    <button id="btn-guide" onclick="toggleGuide()">HOW TO PLAY</button>
+    <button onclick="openStats()">STATS &amp; SETS</button>
+    <button onclick="retrySameLevel()">NEW CASE</button>
+    <button onclick="resetProgress()">RESET LVL</button>
+  </div>
+</header>
+
+<main>
+  <!-- COLLAPSIBLE GAMEPLAY INSTRUCTIONS -->
+  <section id="guide-panel" class="box wide">
+    <div class="box-title">
+      <span>Gameplay Instructions</span>
+      <button style="padding:4px 10px;font-size:10px;min-height:28px;" onclick="toggleGuide()">HIDE</button>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-step">
+        <strong>1. Objective</strong>
+        <span>Deduce the hidden <b>Role</b> (unique per node) and <b>State</b> (<i>ACTIVE</i>, <i>DORMANT</i>, or <i>CORRUPT</i>) for every node in the web.</span>
+      </div>
+      <div class="guide-step">
+        <strong>2. Inspect the Graph</strong>
+        <span>Tap any node on the map to highlight its <i>Incoming</i>, <i>Outgoing</i>, and <i>2-Hop</i> links. Double-headed arrows count in both directions.</span>
+      </div>
+      <div class="guide-step">
+        <strong>3. Cross-Reference Clues</strong>
+        <span>No single clue solves a node alone. Combine state counts, link directions, degree counts, and exclusions in the Evidence Log.</span>
+      </div>
+      <div class="guide-step">
+        <strong>4. Run Verify Sweep</strong>
+        <span>Assign all nodes in the matrix and tap <b>Run Verify Sweep</b>. You receive only exact match counts—never which specific node is wrong.</span>
+      </div>
+      <div class="guide-step">
+        <strong>5. Escalating Complexity</strong>
+        <span>Solving advances your level: nodes expand (<i>5 → 8</i>), sweeps tighten (<i>4 → 2</i>), <i>2-hop</i> clues replace pins, and <b>LVL 4+</b> adds <b>1 corrupted (lying) clue</b>.</span>
+      </div>
+      <div class="guide-step">
+        <strong>6. Controls &amp; Archive</strong>
+        <span>Use the header timer to pause/resume, <b>Show Solution</b> to reveal the full step-by-step deduction path, and <b>Stats &amp; Sets</b> to review saved history.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. INTERCONNECTED SVG GRAPH -->
+  <section class="box">
+    <div class="box-title">
+      <span>1. Live Link Topology (Tap a node)</span>
+      <span id="graph-meta">5 NODES · 7 LINKS</span>
+    </div>
+    <svg id="graph" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="inspect-line" class="status">Tap any node on the map to highlight its incoming and outgoing links.</div>
+  </section>
+
+  <!-- 2. FRAGMENTED CLUE LOG -->
+  <section class="box">
+    <div class="box-title">
+      <span>2. Fragmented Evidence Log</span>
+      <span id="clue-tier" class="tag">DIRECT + RELATIONAL</span>
+    </div>
+    <div id="clues-list" class="clues"></div>
+    <div id="feedback" class="status">Assign both <b>Role</b> and <b>State</b> for every node below, then run a <b>Verify Sweep</b>.</div>
+  </section>
+
+  <!-- STEP-BY-STEP SOLUTION WALKTHROUGH (shown on Show Solution) -->
+  <section id="solution-steps-panel" class="box wide hidden">
+    <div class="box-title">
+      <span>Step-by-Step Deduction Path</span>
+      <span class="tag warn">HOW WE REACHED THE FINAL SOLUTION</span>
+    </div>
+    <div id="solution-steps-list" class="steps-list"></div>
+  </section>
+
+  <!-- 3. DEDUCTION BOARD -->
+  <section class="box wide">
+    <div class="box-title">
+      <span>3. Deduction Matrix (Assign Role &amp; State)</span>
+      <span id="level-desc">MULTI-HOP &amp; NEGATIVE INFERENCES</span>
+    </div>
+    <div id="assign-grid" class="assign-grid"></div>
+    <div class="bar-row action-bar">
+      <span class="action-hint" style="font-size:11px;color:var(--muted);">A sweep reports exact match counts—never which specific node is wrong.</span>
+      <div class="btns">
+        <button id="btn-solution" onclick="showSolution()">SHOW SOLUTION</button>
+        <button id="btn-next" class="primary" style="display:none;" onclick="startLevel()">NEXT CASE →</button>
+        <button id="btn-verify" class="primary" onclick="verifySweep()">RUN VERIFY SWEEP</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- STATS & PROBLEM SETS MODAL -->
+<div id="stats-overlay" class="overlay hidden" onclick="if(event.target===this)closeStats()">
+  <div class="modal">
+    <div class="box-title">
+      <span>Recorded Stats &amp; Problem Sets</span>
+      <div class="btns">
+        <button onclick="clearStats()">CLEAR</button>
+        <button onclick="closeStats()">CLOSE</button>
+      </div>
+    </div>
+    <div id="stat-grid" class="stat-grid"></div>
+    <div class="box-title"><span>Problem Set History (Latest First)</span><span id="sets-count">0 SETS</span></div>
+    <div id="sets-list" class="sets-list"></div>
+  </div>
+</div>
+
+<footer>
+  <span>STATES: ACTIVE · DORMANT · CORRUPT</span>
+  <span id="roles-footer">ROLES: SOURCE · RELAY · SINK · MIMIC · ANCHOR</span>
+</footer>
+
+<script>
+const STORAGE_KEY = 'fogline_deduction_records_v1';
+const ALL_SYMS = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ'];
+const ALL_ROLES = ['SOURCE', 'RELAY', 'SINK', 'MIMIC', 'ANCHOR', 'GATE', 'NODE', 'VEX'];
+const STATES = ['ACTIVE', 'DORMANT', 'CORRUPT'];
+
+let level = 1;
+let caseNum = 0;
+let solvedCount = 0;
+let sweepsLeft = 4;
+let maxSweepsForCase = 4;
+let selectedIdx = null;
+let gameOver = false;
+let wasRevealed = false;
+
+let nodes = [];
+let edges = [];
+let activeRoles = [];
+let guesses = [];
+let clues = []; // { text, isLie }
+let deductionSteps = []; // { head, body, kind }
+let hasLie = false;
+
+// Timer state
+let elapsedSec = 0;
+let timerRunning = false;
+let timerId = null;
+
+// Persistent records
+let records = loadRecords();
+
+function toggleGuide() {
+  const panel = document.getElementById('guide-panel');
+  const btn = document.getElementById('btn-guide');
+  if (!panel || !btn) return;
+  const hidden = panel.classList.toggle('hidden');
+  btn.textContent = hidden ? 'HOW TO PLAY' : 'HIDE GUIDE';
+}
+
+function loadRecords() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return {
+      solved: raw.solved || 0,
+      failed: raw.failed || 0,
+      revealed: raw.revealed || 0,
+      bestLevel: raw.bestLevel || 1,
+      totalSolveSec: raw.totalSolveSec || 0,
+      sets: Array.isArray(raw.sets) ? raw.sets : []
+    };
+  } catch (e) {
+    return { solved: 0, failed: 0, revealed: 0, bestLevel: 1, totalSolveSec: 0, sets: [] };
+  }
+}
+
+function saveRecords() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function updateTimerUI() {
+  const btn = document.getElementById('btn-timer');
+  if (!btn) return;
+  btn.classList.toggle('active-timer', timerRunning);
+  btn.innerHTML = `⏱ <span id="t-clock">${formatTime(elapsedSec)}</span> · ${timerRunning ? 'RUN' : 'PAUSED'}`;
+}
+
+function startTimer() {
+  if (timerId) clearInterval(timerId);
+  timerRunning = true;
+  timerId = setInterval(() => {
+    if (timerRunning && !gameOver) {
+      elapsedSec++;
+      const c = document.getElementById('t-clock');
+      if (c) c.textContent = formatTime(elapsedSec);
+    }
+  }, 1000);
+  updateTimerUI();
+}
+
+function stopTimer() {
+  timerRunning = false;
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  updateTimerUI();
+}
+
+function toggleTimer() {
+  if (gameOver) return;
+  if (timerRunning) {
+    timerRunning = false;
+    updateTimerUI();
+  } else {
+    if (!timerId) startTimer();
+    else { timerRunning = true; updateTimerUI(); }
+  }
+}
+
+function recordProblemSet(outcome) {
+  if (outcome === 'SOLVED') {
+    records.solved++;
+    records.totalSolveSec += elapsedSec;
+    if (level > records.bestLevel) records.bestLevel = level;
+  } else if (outcome === 'REVEALED') {
+    records.revealed++;
+  } else {
+    records.failed++;
+  }
+
+  const solutionStr = nodes.map(n => `${n.sym}=${n.role}/${n.state}`).join(' · ');
+  records.sets.unshift({
+    caseNum,
+    level,
+    nodeCount: nodes.length,
+    linkCount: edges.length,
+    hasLie,
+    outcome,
+    timeSec: elapsedSec,
+    sweepsUsed: maxSweepsForCase - sweepsLeft,
+    maxSweeps: maxSweepsForCase,
+    solution: solutionStr,
+    at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+  if (records.sets.length > 50) records.sets.pop();
+  saveRecords();
+}
+
+function openStats() {
+  const totalAttempts = records.solved + records.failed + records.revealed;
+  const winRate = totalAttempts ? `${Math.round((records.solved / totalAttempts) * 100)}%` : '—';
+  const avgSec = records.solved ? formatTime(Math.round(records.totalSolveSec / records.solved)) : '—';
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-tile"><span>Solved</span><b style="color:var(--ok)">${records.solved}</b></div>
+    <div class="stat-tile"><span>Failed</span><b style="color:var(--danger)">${records.failed}</b></div>
+    <div class="stat-tile"><span>Revealed</span><b>${records.revealed}</b></div>
+    <div class="stat-tile"><span>Win Rate</span><b>${winRate}</b></div>
+    <div class="stat-tile"><span>Best Level</span><b>${records.bestLevel}</b></div>
+    <div class="stat-tile"><span>Avg Time</span><b>${avgSec}</b></div>
+  `;
+
+  document.getElementById('sets-count').textContent = `${records.sets.length} SETS`;
+  document.getElementById('sets-list').innerHTML = records.sets.length
+    ? records.sets.map(s => {
+        const cls = s.outcome === 'SOLVED' ? 'ok' : s.outcome === 'REVEALED' ? 'warn' : 'crit';
+        return `
+          <div class="set-row">
+            <div class="set-row-top">
+              <span><b>CASE #${s.caseNum}</b> · LVL ${s.level} (${s.nodeCount}N/${s.linkCount}L${s.hasLie ? ' · LIE' : ''})</span>
+              <div class="btns">
+                <span class="tag ${cls}">${s.outcome}</span>
+                <span style="color:var(--muted)">${formatTime(s.timeSec)} · ${s.sweepsUsed}/${s.maxSweeps} SWP · ${s.at}</span>
+              </div>
+            </div>
+            <div class="set-sol">${s.solution}</div>
+          </div>
+        `;
+      }).join('')
+    : '<div class="status" style="color:var(--muted)">No problem sets recorded yet.</div>';
+
+  document.getElementById('stats-overlay').classList.remove('hidden');
+}
+
+function closeStats() {
+  document.getElementById('stats-overlay').classList.add('hidden');
+}
+
+function clearStats() {
+  records = { solved: 0, failed: 0, revealed: 0, bestLevel: level, totalSolveSec: 0, sets: [] };
+  saveRecords();
+  openStats();
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getLevelConfig(lvl) {
+  const nodeCount = Math.min(8, 5 + Math.floor((lvl - 1) / 2));
+  const maxSweeps = lvl >= 6 ? 2 : lvl >= 3 ? 3 : 4;
+  const extraLinks = Math.min(5, 2 + Math.floor(lvl / 2));
+  const includeLie = lvl >= 4;
+  const useMultiHop = lvl >= 2;
+  const dropPin = lvl >= 3;
+  return { nodeCount, maxSweeps, extraLinks, includeLie, useMultiHop, dropPin };
+}
+
+function getOut(idx) {
+  const res = [];
+  edges.forEach(e => {
+    if (e.from === idx) res.push(e.to);
+    else if (e.bidir && e.to === idx) res.push(e.from);
+  });
+  return [...new Set(res)];
+}
+
+function getIn(idx) {
+  const res = [];
+  edges.forEach(e => {
+    if (e.to === idx) res.push(e.from);
+    else if (e.bidir && e.from === idx) res.push(e.to);
+  });
+  return [...new Set(res)];
+}
+
+function getDeg(idx) {
+  return getIn(idx).length + getOut(idx).length;
+}
+
+function getTwoHopTargets(idx) {
+  const set = new Set();
+  for (const mid of getOut(idx)) {
+    for (const end of getOut(mid)) {
+      if (end !== idx) set.add(end);
+    }
+  }
+  return [...set];
+}
+
+function startLevel() {
+  caseNum++;
+  selectedIdx = null;
+  gameOver = false;
+  wasRevealed = false;
+  elapsedSec = 0;
+
+  const cfg = getLevelConfig(level);
+  maxSweepsForCase = cfg.maxSweeps;
+  sweepsLeft = cfg.maxSweeps;
+  hasLie = cfg.includeLie;
+
+  const syms = ALL_SYMS.slice(0, cfg.nodeCount);
+  activeRoles = ALL_ROLES.slice(0, cfg.nodeCount);
+  const assignedRoles = shuffle(activeRoles);
+
+  const corruptCount = cfg.nodeCount >= 7 ? 2 : 1;
+  const activeCount = Math.ceil((cfg.nodeCount - corruptCount) / 2);
+  const dormantCount = cfg.nodeCount - corruptCount - activeCount;
+  const statePool = shuffle([
+    ...Array(activeCount).fill('ACTIVE'),
+    ...Array(dormantCount).fill('DORMANT'),
+    ...Array(corruptCount).fill('CORRUPT')
+  ]);
+
+  const cx = 280, cy = 160, rx = 188, ry = 108;
+  nodes = syms.map((sym, i) => {
+    const ang = -Math.PI / 2 + (i / cfg.nodeCount) * Math.PI * 2;
+    return {
+      idx: i,
+      sym,
+      x: Math.round(cx + Math.cos(ang) * rx),
+      y: Math.round(cy + Math.sin(ang) * ry),
+      role: assignedRoles[i],
+      state: statePool[i]
+    };
+  });
+
+  edges = [];
+  const seen = new Set();
+  const addE = (a, b, bidir = false) => {
+    if (a === b) return false;
+    const k = `${a}-${b}`;
+    if (seen.has(k) || seen.has(`${b}-${a}`)) return false;
+    seen.add(k);
+    edges.push({ from: a, to: b, bidir });
+    return true;
+  };
+
+  const order = shuffle([...Array(cfg.nodeCount).keys()]);
+  for (let i = 0; i < cfg.nodeCount; i++) {
+    addE(order[i], order[(i + 1) % cfg.nodeCount], Math.random() < 0.28);
+  }
+  let added = 0, tries = 0;
+  while (added < cfg.extraLinks && tries < 60) {
+    tries++;
+    const a = Math.floor(Math.random() * cfg.nodeCount);
+    const b = Math.floor(Math.random() * cfg.nodeCount);
+    if (addE(a, b, Math.random() < 0.32)) added++;
+  }
+
+  guesses = nodes.map(() => ({ role: '', state: '' }));
+  buildClues(cfg, { activeCount, dormantCount, corruptCount });
+
+  document.getElementById('m-lvl').textContent = level;
+  document.getElementById('m-case').textContent = caseNum;
+  document.getElementById('m-sweeps').textContent = sweepsLeft;
+  document.getElementById('m-solved').textContent = solvedCount;
+  document.getElementById('graph-meta').textContent = `${nodes.length} NODES · ${edges.length} LINKS`;
+  document.getElementById('roles-footer').textContent = `ROLES: ${activeRoles.join(' · ')}`;
+
+  const noiseEl = document.getElementById('m-noise');
+  noiseEl.textContent = hasLie ? '1 CORRUPTED CLUE' : 'CLEAN LOG';
+  noiseEl.className = hasLie ? 'tag crit' : 'tag';
+
+  const tierEl = document.getElementById('clue-tier');
+  tierEl.textContent = level >= 4 ? 'MULTI-HOP + 1 LIE' : level >= 2 ? 'MULTI-HOP INFERENCE' : 'DIRECT + RELATIONAL';
+  tierEl.className = level >= 4 ? 'tag crit' : level >= 2 ? 'tag warn' : 'tag';
+
+  document.getElementById('btn-verify').disabled = false;
+  document.getElementById('btn-verify').style.display = 'inline-block';
+  document.getElementById('btn-solution').disabled = false;
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('solution-steps-panel').classList.add('hidden');
+  document.getElementById('feedback').innerHTML = hasLie
+    ? `Warning: <b>1 clue</b> in the log is deliberately false. Cross-check contradictions, assign all ${nodes.length} nodes, and sweep.`
+    : `Assign both <b>Role</b> and <b>State</b> for all ${nodes.length} nodes below, then run a <b>Verify Sweep</b>.`;
+  document.getElementById('inspect-line').textContent = 'Tap any node on the map to highlight its incoming and outgoing links.';
+
+  startTimer();
+  renderAll();
+}
+
+function retrySameLevel() { startLevel(); }
+function resetProgress() { level = 1; solvedCount = 0; startLevel(); }
+
+function buildClues(cfg, counts) {
+  clues = [];
+  deductionSteps = [];
+  const byRole = r => nodes.find(n => n.role === r);
+  const src = byRole('SOURCE');
+  const rel = byRole('RELAY');
+  const snk = byRole('SINK');
+  const mim = byRole('MIMIC');
+  const anc = byRole('ANCHOR');
+
+  // Step 1: Global state count
+  clues.push({
+    text: `State distribution: <b>${counts.activeCount}</b> <i>ACTIVE</i>, <b>${counts.dormantCount}</b> <i>DORMANT</i>, <b>${counts.corruptCount}</b> <i>CORRUPT</i>.`,
+    isLie: false
+  });
+  deductionSteps.push({
+    head: 'Lock Global State Budget',
+    body: `The web must total <b>${counts.activeCount}</b> <i>ACTIVE</i>, <b>${counts.dormantCount}</b> <i>DORMANT</i>, and <b>${counts.corruptCount}</b> <i>CORRUPT</i> across the ${nodes.length} nodes. Use this as a final elimination filter.`,
+    kind: 'normal'
+  });
+
+  // Step 2: Early pin or Corrupt degree/link anchor
+  const corruptNodes = nodes.filter(n => n.state === 'CORRUPT');
+  if (!cfg.dropPin) {
+    clues.push({
+      text: `Intercepted log: <b>${rel.sym}</b> is <i>${rel.state}</i>.`,
+      isLie: false
+    });
+    deductionSteps.push({
+      head: 'Pin RELAY State',
+      body: `Start with the direct intercepted log: <b>${rel.sym}</b> is confirmed <i>${rel.state}</i>.`,
+      kind: 'normal'
+    });
+    clues.push({
+      text: `The <i>CORRUPT</i> node is <b>${corruptNodes[0].sym}</b>.`,
+      isLie: false
+    });
+    deductionSteps.push({
+      head: 'Pin CORRUPT Node',
+      body: `The log directly flags <b>${corruptNodes[0].sym}</b> as <i>CORRUPT</i>, accounting for the ${counts.corruptCount === 1 ? 'only' : 'first'} corrupt slot.`,
+      kind: 'normal'
+    });
+  } else {
+    const c = corruptNodes[0];
+    const outs = getOut(c.idx).map(i => nodes[i].sym);
+    clues.push({
+      text: `A <i>CORRUPT</i> node has total degree <b>${getDeg(c.idx)}</b>${outs.length ? ` and points out toward <b>${outs[0]}</b>` : ''}.`,
+      isLie: false
+    });
+    const degMatches = nodes.filter(n => getDeg(n.idx) === getDeg(c.idx) && (!outs.length || getOut(n.idx).some(i => nodes[i].sym === outs[0]))).map(n => n.sym);
+    deductionSteps.push({
+      head: 'Filter CORRUPT Candidates by Topology',
+      body: `Check nodes with degree <b>${getDeg(c.idx)}</b>${outs.length ? ` and an outgoing edge to <b>${outs[0]}</b>` : ''}. Matching candidate(s): <b>${degMatches.join(', ')}</b> → <b>${c.sym}</b> is <i>CORRUPT</i>.`,
+      kind: 'normal'
+    });
+  }
+
+  // Step 3: SINK exclusion
+  const notState = STATES.find(s => s !== snk.state);
+  const otherRole = activeRoles.find(r => r !== 'SINK' && r !== 'SOURCE');
+  clues.push({
+    text: `<b>${snk.sym}</b> is <b>not</b> <i>${notState}</i>, and its role is either <b>SINK</b> or <b>${otherRole}</b>.`,
+    isLie: false
+  });
+  deductionSteps.push({
+    head: `Narrow Node ${snk.sym} (SINK)`,
+    body: `<b>${snk.sym}</b> cannot be <i>${notState}</i> and is restricted to {<b>SINK</b>, <b>${otherRole}</b>}. Cross-checking other role constraints resolves <b>${snk.sym} = SINK / ${snk.state}</b>.`,
+    kind: 'normal'
+  });
+
+  // Step 4: RELAY incoming link
+  const relIn = getIn(rel.idx);
+  if (relIn.length) {
+    const srcRelSym = nodes[relIn[0]].sym;
+    clues.push({
+      text: `<b>${srcRelSym}</b> feeds directly into <b>RELAY</b>.`,
+      isLie: false
+    });
+    const outList = getOut(relIn[0]).map(i => nodes[i].sym).join(', ');
+    deductionSteps.push({
+      head: 'Trace RELAY via Incoming Edge',
+      body: `Outgoing edges from <b>${srcRelSym}</b> reach {<b>${outList}</b>}. Eliminating already-assigned roles pins <b>${rel.sym} = RELAY</b> (<i>${rel.state}</i>).`,
+      kind: 'normal'
+    });
+  }
+
+  // Step 5: SOURCE direct or 2-hop trace
+  const srcTwoHop = getTwoHopTargets(src.idx);
+  const srcOut = getOut(src.idx);
+  if (cfg.useMultiHop && srcTwoHop.length) {
+    const dest = nodes[srcTwoHop[0]];
+    clues.push({
+      text: `Following <b>2 directed hops</b> out of <b>SOURCE</b> can reach <b>${dest.sym}</b>.`,
+      isLie: false
+    });
+    const validMids = getOut(src.idx).filter(m => getOut(m).includes(dest.idx)).map(m => nodes[m].sym);
+    deductionSteps.push({
+      head: 'Trace SOURCE (2-Hop Path)',
+      body: `Reaching <b>${dest.sym}</b> in 2 hops from <b>${src.sym}</b> works via intermediate node(s) {<b>${validMids.join(', ')}</b>}, matching <b>${src.sym} → ${validMids[0] || '?'} → ${dest.sym}</b> → <b>${src.sym} = SOURCE</b>.`,
+      kind: 'normal'
+    });
+  } else if (srcOut.length) {
+    const dest = nodes[srcOut[0]];
+    clues.push({
+      text: `<b>SOURCE</b> sends a direct link to <b>${dest.sym}</b>.`,
+      isLie: false
+    });
+    const ins = getIn(dest.idx).map(i => nodes[i].sym).join(', ');
+    deductionSteps.push({
+      head: 'Trace SOURCE (1-Hop Link)',
+      body: `Nodes pointing directly into <b>${dest.sym}</b> are {<b>${ins}</b>}. Matching with remaining roles confirms <b>${src.sym} = SOURCE</b> (<i>${src.state}</i>).`,
+      kind: 'normal'
+    });
+  }
+
+  // Step 6: ANCHOR state & link
+  const ancOut = getOut(anc.idx);
+  clues.push({
+    text: `<b>ANCHOR</b> is currently <i>${anc.state}</i>${ancOut.length ? ` and connects out to <b>${nodes[ancOut[0]].sym}</b>` : ''}.`,
+    isLie: false
+  });
+  deductionSteps.push({
+    head: 'Confirm ANCHOR',
+    body: `Match the remaining unassigned node that is <i>${anc.state}</i>${ancOut.length ? ` with an outgoing arrow to <b>${nodes[ancOut[0]].sym}</b>` : ''} → <b>${anc.sym} = ANCHOR / ${anc.state}</b>.`,
+    kind: 'normal'
+  });
+
+  // Step 7: MIMIC state pairing
+  const sameStateNode = nodes.find(n => n.idx !== mim.idx && n.state === mim.state);
+  const targetComp = sameStateNode || anc;
+  clues.push({
+    text: `<b>MIMIC</b> and <b>${targetComp.sym}</b> ${sameStateNode ? 'share the <b>same</b> state' : 'have <b>different</b> states'}.`,
+    isLie: false
+  });
+  deductionSteps.push({
+    head: 'Pair MIMIC State',
+    body: `Since <b>${targetComp.sym}</b> is <i>${targetComp.state}</i> and <b>MIMIC</b> ${sameStateNode ? 'must match it' : 'cannot match it'}, <b>${mim.sym} = MIMIC / ${mim.state}</b>.`,
+    kind: 'normal'
+  });
+
+  // Step 8+: Extra roles for 6-8 node graphs
+  if (nodes.length >= 6) {
+    const g = byRole('GATE');
+    const gIn = getIn(g.idx);
+    clues.push({
+      text: `<b>GATE</b> is <b>not</b> <i>${STATES.find(s => s !== g.state)}</i>${gIn.length ? ` and receives a link from <b>${nodes[gIn[0]].sym}</b>` : ''}.`,
+      isLie: false
+    });
+    deductionSteps.push({
+      head: 'Resolve GATE',
+      body: `<b>GATE</b> is not <i>${STATES.find(s => s !== g.state)}</i>${gIn.length ? ` and receives an edge from <b>${nodes[gIn[0]].sym}</b>` : ''}, confirming <b>${g.sym} = GATE / ${g.state}</b>.`,
+      kind: 'normal'
+    });
+  }
+  if (nodes.length >= 7) {
+    const nd = byRole('NODE');
+    const ndHops = getTwoHopTargets(nd.idx);
+    if (ndHops.length) {
+      clues.push({
+        text: `<b>NODE</b> can reach <b>${nodes[ndHops[0]].sym}</b> in <b>2 hops</b> and is <i>${nd.state}</i>.`,
+        isLie: false
+      });
+      deductionSteps.push({
+        head: 'Resolve NODE (2-Hop)',
+        body: `<b>${nd.sym}</b> is <i>${nd.state}</i> and reaches <b>${nodes[ndHops[0]].sym}</b> in 2 hops → <b>${nd.sym} = NODE</b>.`,
+        kind: 'normal'
+      });
+    }
+  }
+  if (nodes.length >= 8) {
+    const vx = byRole('VEX');
+    const compNode = nodes.find(n => n.state !== vx.state) || src;
+    clues.push({
+      text: `<b>VEX</b> has total degree <b>${getDeg(vx.idx)}</b> and does <b>not</b> share state with <b>${compNode.sym}</b>.`,
+      isLie: false
+    });
+    deductionSteps.push({
+      head: 'Resolve VEX',
+      body: `<b>${vx.sym}</b> has degree <b>${getDeg(vx.idx)}</b> and differs in state from <b>${compNode.sym}</b> (<i>${compNode.state}</i>) → <b>${vx.sym} = VEX / ${vx.state}</b>.`,
+      kind: 'normal'
+    });
+  }
+
+  // Corrupted clue at LVL 4+
+  if (cfg.includeLie) {
+    const victim = nodes[Math.floor(Math.random() * nodes.length)];
+    const falseState = STATES.find(s => s !== victim.state);
+    clues.push({
+      text: `Unverified relay: <b>${victim.sym}</b> is currently <i>${falseState}</i>.`,
+      isLie: true
+    });
+    deductionSteps.push({
+      head: 'Expose Corrupted (Lying) Clue',
+      body: `The unverified relay claims <b>${victim.sym}</b> is <i>${falseState}</i>, which directly contradicts the rest of the web and the global state budget. Discard it—the true state of <b>${victim.sym}</b> is <i>${victim.state}</i>.`,
+      kind: 'lie'
+    });
+  }
+
+  // Final reconciliation step
+  const finalSummary = nodes.map(n => `<b>${n.sym}</b>: ${n.role} / <i>${n.state}</i>`).join(' &nbsp;·&nbsp; ');
+  deductionSteps.push({
+    head: 'Final Verified Mapping',
+    body: finalSummary,
+    kind: 'final'
+  });
+
+  clues = shuffle(clues);
+}
+
+function renderSolutionSteps() {
+  const panel = document.getElementById('solution-steps-panel');
+  const list = document.getElementById('solution-steps-list');
+  if (!panel || !list) return;
+
+  list.innerHTML = deductionSteps.map((s, i) => {
+    const cls = s.kind === 'lie' ? 'lie-step' : s.kind === 'final' ? 'final-step' : '';
+    const prefix = s.kind === 'final' ? '✓ RESULT' : `STEP ${i + 1}`;
+    return `
+      <div class="step-item ${cls}">
+        <span class="step-head">${prefix} — ${s.head}</span>
+        <div>${s.body}</div>
+      </div>
+    `;
+  }).join('');
+
+  panel.classList.remove('hidden');
+}
+
+function renderGraph() {
+  const svg = document.getElementById('graph');
+  const R = nodes.length >= 7 ? 22 : 26;
+
+  const lines = edges.map(e => {
+    const a = nodes[e.from], b = nodes[e.to];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const x1 = a.x + ux * (R + 2), y1 = a.y + uy * (R + 2);
+    const x2 = b.x - ux * (R + 5), y2 = b.y - uy * (R + 5);
+
+    const isHighlighted = selectedIdx !== null && (e.from === selectedIdx || e.to === selectedIdx);
+    const stroke = isHighlighted ? '#f59e0b' : '#3f3f46';
+    const sw = isHighlighted ? '2.4' : '1.5';
+    const mEnd = `url(#${isHighlighted ? 'arr-amber' : 'arr-dim'})`;
+    const mStart = e.bidir ? `url(#${isHighlighted ? 'arr-amber-s' : 'arr-dim-s'})` : '';
+
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+      stroke="${stroke}" stroke-width="${sw}" marker-end="${mEnd}" ${mStart ? `marker-start="${mStart}"` : ''} />`;
+  }).join('');
+
+  const circles = nodes.map(n => {
+    const isSel = selectedIdx === n.idx;
+    const g = guesses[n.idx];
+    const roleLabel = g.role ? g.role.slice(0, 3) : '???';
+    const stateDot = g.state === 'ACTIVE' ? '#22c55e' : g.state === 'CORRUPT' ? '#ef4444' : g.state === 'DORMANT' ? '#38bdf8' : '#3f3f46';
+
+    return `
+      <g class="node-g" onclick="selectNode(${n.idx})">
+        <circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#0c0c0f" stroke="${isSel ? '#f59e0b' : '#52525b'}" stroke-width="${isSel ? '2.8' : '1.6'}" />
+        <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" fill="#e4e4e7" font-size="${R - 7}" font-weight="700" font-family="ui-monospace, monospace">${n.sym}</text>
+        <text x="${n.x}" y="${n.y + R + 14}" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="ui-monospace, monospace">${roleLabel}</text>
+        <circle cx="${n.x + R - 4}" cy="${n.y - R + 4}" r="4.5" fill="${stateDot}" />
+      </g>
+    `;
+  }).join('');
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="arr-dim" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0.5 L6.5,3.5 L0,6.5 Z" fill="#52525b" /></marker>
+      <marker id="arr-amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0.5 L6.5,3.5 L0,6.5 Z" fill="#f59e0b" /></marker>
+      <marker id="arr-dim-s" markerWidth="7" markerHeight="7" refX="1" refY="3.5" orient="auto"><path d="M6.5,0.5 L0,3.5 L6.5,6.5 Z" fill="#52525b" /></marker>
+      <marker id="arr-amber-s" markerWidth="7" markerHeight="7" refX="1" refY="3.5" orient="auto"><path d="M6.5,0.5 L0,3.5 L6.5,6.5 Z" fill="#f59e0b" /></marker>
+    </defs>
+    ${lines}
+    ${circles}
+  `;
+}
+
+function selectNode(idx) {
+  selectedIdx = idx;
+  const n = nodes[idx];
+  const ins = getIn(idx).map(i => nodes[i].sym).join(', ') || 'none';
+  const outs = getOut(idx).map(i => nodes[i].sym).join(', ') || 'none';
+  const twoHop = getTwoHopTargets(idx).map(i => nodes[i].sym).join(', ') || 'none';
+  document.getElementById('inspect-line').innerHTML = `<b>${n.sym}</b> (deg ${getDeg(idx)}) · In: <i>${ins}</i> | Out: <i>${outs}</i> | 2-Hop: <i>${twoHop}</i>`;
+  renderAll();
+}
+
+function setGuess(idx, field, val) {
+  guesses[idx][field] = val;
+  renderGraph();
+}
+
+function renderClues() {
+  document.getElementById('clues-list').innerHTML = clues.map((c, i) => {
+    const lieClass = gameOver && c.isLie ? 'lie-revealed' : '';
+    const lieTag = gameOver && c.isLie ? ' <span class="tag crit" style="margin-left:6px;">CORRUPTED</span>' : '';
+    return `<div class="clue ${lieClass}"><span style="color:var(--muted);margin-right:6px;">#${i + 1}</span>${c.text}${lieTag}</div>`;
+  }).join('');
+}
+
+function renderAssignGrid() {
+  document.getElementById('assign-grid').innerHTML = nodes.map(n => {
+    const g = guesses[n.idx];
+    const isSel = selectedIdx === n.idx;
+    const lockCls = gameOver ? (wasRevealed ? 'locked-rev' : (g.role === n.role && g.state === n.state ? 'locked-ok' : '')) : '';
+    const roleOpts = `<option value="">Role...</option>` + activeRoles.map(r => `<option value="${r}" ${g.role === r ? 'selected' : ''}>${r}</option>`).join('');
+    const stateOpts = `<option value="">State...</option>` + STATES.map(s => `<option value="${s}" ${g.state === s ? 'selected' : ''}>${s}</option>`).join('');
+    return `
+      <div class="assign-card ${isSel ? 'selected' : ''} ${lockCls}" onclick="selectedIdx=${n.idx};renderGraph();">
+        <div class="assign-head"><span>NODE ${n.sym}</span><span style="font-size:10px;color:var(--muted);">DEG ${getDeg(n.idx)}</span></div>
+        <select ${gameOver ? 'disabled' : ''} onchange="setGuess(${n.idx}, 'role', this.value)">${roleOpts}</select>
+        <select ${gameOver ? 'disabled' : ''} onchange="setGuess(${n.idx}, 'state', this.value)">${stateOpts}</select>
+      </div>
+    `;
+  }).join('');
+}
+
+function showSolution() {
+  if (gameOver) return;
+  gameOver = true;
+  wasRevealed = true;
+  stopTimer();
+
+  guesses = nodes.map(n => ({ role: n.role, state: n.state }));
+  recordProblemSet('REVEALED');
+
+  document.getElementById('btn-verify').style.display = 'none';
+  document.getElementById('btn-solution').disabled = true;
+  document.getElementById('btn-next').style.display = 'inline-block';
+
+  const truth = nodes.map(n => `<b>${n.sym}</b>=${n.role}/${n.state}`).join(' · ');
+  document.getElementById('feedback').innerHTML =
+    `<b class="amber">SOLUTION REVEALED (${formatTime(elapsedSec)}):</b> ${truth}`;
+
+  renderSolutionSteps();
+  renderAll();
+  document.getElementById('solution-steps-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function verifySweep() {
+  if (gameOver) return;
+  if (guesses.some(g => !g.role || !g.state)) {
+    document.getElementById('feedback').innerHTML = `<b class="amber">INCOMPLETE:</b> Assign both Role and State to all ${nodes.length} nodes before sweeping.`;
+    return;
+  }
+
+  let exactNodes = 0, rightRoles = 0, rightStates = 0;
+  nodes.forEach((n, i) => {
+    const rOk = guesses[i].role === n.role;
+    const sOk = guesses[i].state === n.state;
+    if (rOk) rightRoles++;
+    if (sOk) rightStates++;
+    if (rOk && sOk) exactNodes++;
+  });
+
+  if (exactNodes === nodes.length) {
+    solvedCount++;
+    gameOver = true;
+    stopTimer();
+    recordProblemSet('SOLVED');
+    level++;
+    document.getElementById('m-solved').textContent = solvedCount;
+    document.getElementById('btn-verify').style.display = 'none';
+    document.getElementById('btn-solution').disabled = true;
+    document.getElementById('btn-next').style.display = 'inline-block';
+    document.getElementById('feedback').innerHTML = `<b class="ok">WEB SOLVED (${exactNodes}/${nodes.length} EXACT in ${formatTime(elapsedSec)})</b> · Advancing to <b>LVL ${level}</b>.`;
+    renderSolutionSteps();
+    renderClues();
+    renderAssignGrid();
+    return;
+  }
+
+  sweepsLeft--;
+  document.getElementById('m-sweeps').textContent = sweepsLeft;
+
+  if (sweepsLeft <= 0) {
+    gameOver = true;
+    stopTimer();
+    recordProblemSet('FAILED');
+    document.getElementById('btn-verify').disabled = true;
+    document.getElementById('btn-solution').disabled = true;
+    document.getElementById('btn-next').style.display = 'inline-block';
+    const truth = nodes.map(n => `<b>${n.sym}</b>=${n.role}/${n.state}`).join(' · ');
+    document.getElementById('feedback').innerHTML = `<b class="bad">SWEEPS EXHAUSTED (${formatTime(elapsedSec)}).</b> Actual web: ${truth}`;
+    renderSolutionSteps();
+    renderClues();
+    renderAssignGrid();
+    return;
+  }
+
+  document.getElementById('feedback').innerHTML =
+    `<b class="amber">PARTIAL MATCH:</b> ${exactNodes}/${nodes.length} exact &nbsp;|&nbsp; ${rightRoles}/${nodes.length} roles &nbsp;|&nbsp; ${rightStates}/${nodes.length} states.`;
+}
+
+function renderAll() {
+  renderGraph();
+  renderClues();
+  renderAssignGrid();
+}
+
+document.getElementById('btn-guide').textContent = 'HIDE GUIDE';
+startLevel();
+</script>
+</body>
+</html>
