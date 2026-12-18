@@ -59,7 +59,7 @@
     flex: 1;
     padding: 14px 16px;
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: 1.2fr 0.8fr;
     gap: 12px;
     max-width: 1280px;
     width: 100%;
@@ -126,18 +126,66 @@
   svg {
     width: 100%;
     height: auto;
-    aspect-ratio: 560 / 320;
+    aspect-ratio: 560 / 340;
     display: block;
     background: var(--panel);
     border: 1px solid var(--border);
     touch-action: manipulation;
   }
   .node-g { cursor: pointer; }
+
+  /* Inline node picker right below linkage area */
+  .node-editor {
+    border: 1px solid var(--accent);
+    background: #0d0a04;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .node-editor.hidden { display: none; }
+  .editor-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .editor-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .editor-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  select {
+    font-family: inherit;
+    background: #000;
+    color: var(--text);
+    border: 1px solid #2e2e34;
+    padding: 7px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    width: 100%;
+    min-height: 36px;
+  }
+  select:focus { outline: none; border-color: var(--accent); }
+
   .clues {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: 270px;
+    max-height: 310px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -156,7 +204,6 @@
   .clue b { color: var(--accent); }
   .clue i { color: var(--cyan); font-style: normal; }
 
-  /* Step-by-Step Solution Walkthrough */
   .steps-list {
     display: flex;
     flex-direction: column;
@@ -193,41 +240,6 @@
   .step-item b { color: var(--text); }
   .step-item i { color: var(--cyan); font-style: normal; }
 
-  .assign-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-    gap: 8px;
-  }
-  .assign-card {
-    border: 1px solid var(--border);
-    background: var(--panel);
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .assign-card.selected { border-color: var(--accent); }
-  .assign-card.locked-ok { border-color: var(--ok); background: #06170c; }
-  .assign-card.locked-rev { border-color: var(--accent); background: #140e03; }
-  .assign-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 700;
-    font-size: 13px;
-  }
-  select {
-    font-family: inherit;
-    background: #000;
-    color: var(--text);
-    border: 1px solid #2e2e34;
-    padding: 7px 8px;
-    font-size: 12px;
-    cursor: pointer;
-    width: 100%;
-    min-height: 36px;
-  }
-  select:focus { outline: none; border-color: var(--accent); }
   .bar-row {
     display: flex;
     justify-content: space-between;
@@ -389,14 +401,9 @@
     }
     .box { padding: 12px; gap: 10px; }
     .guide-grid { grid-template-columns: 1fr; }
-    .clues { max-height: 220px; }
+    .clues { max-height: 240px; }
     .clue { font-size: 12px; padding: 10px; }
 
-    .assign-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .assign-card { padding: 9px; gap: 7px; }
     select {
       font-size: 16px;
       min-height: 42px;
@@ -438,10 +445,6 @@
       font-size: 9px;
     }
   }
-
-  @media (max-width: 360px) {
-    .assign-grid { grid-template-columns: 1fr; }
-  }
 </style>
 </head>
 <body>
@@ -477,16 +480,16 @@
         <span>Deduce the hidden <b>Role</b> (unique per node) and <b>State</b> (<i>ACTIVE</i>, <i>DORMANT</i>, or <i>CORRUPT</i>) for every node in the web.</span>
       </div>
       <div class="guide-step">
-        <strong>2. Inspect the Graph</strong>
-        <span>Tap any node on the map to highlight its <i>Incoming</i>, <i>Outgoing</i>, and <i>2-Hop</i> links. Double-headed arrows count in both directions.</span>
+        <strong>2. Click Any Node Circle</strong>
+        <span>Tap a circle to view its <i>Incoming</i>, <i>Outgoing</i>, and <i>2-Hop</i> links—and assign its <b>Role</b> &amp; <b>State</b> right below the linkage line.</span>
       </div>
       <div class="guide-step">
-        <strong>3. Cross-Reference Clues</strong>
-        <span>No single clue solves a node alone. Combine state counts, link directions, degree counts, and exclusions in the Evidence Log.</span>
+        <strong>3. Live Circle Badges</strong>
+        <span>Every circle shows your assigned <b>Role</b> and <b>State</b> directly on the map. Dot color shows state (green=ACTIVE, blue=DORMANT, red=CORRUPT).</span>
       </div>
       <div class="guide-step">
         <strong>4. Run Verify Sweep</strong>
-        <span>Assign all nodes in the matrix and tap <b>Run Verify Sweep</b>. You receive only exact match counts—never which specific node is wrong.</span>
+        <span>Once all nodes are assigned, tap <b>Run Verify Sweep</b>. You get exact match counts—never which specific node is wrong.</span>
       </div>
       <div class="guide-step">
         <strong>5. Escalating Complexity</strong>
@@ -494,19 +497,35 @@
       </div>
       <div class="guide-step">
         <strong>6. Controls &amp; Archive</strong>
-        <span>Use the header timer to pause/resume, <b>Show Solution</b> to reveal the full step-by-step deduction path, and <b>Stats &amp; Sets</b> to review saved history.</span>
+        <span>Use the timer to pause/resume, <b>Show Solution</b> for a step-by-step deduction walkthrough, and <b>Stats &amp; Sets</b> for saved history.</span>
       </div>
     </div>
   </section>
 
-  <!-- 1. INTERCONNECTED SVG GRAPH -->
+  <!-- 1. INTERCONNECTED SVG GRAPH + INLINE ROLE/STATE PICKER -->
   <section class="box">
     <div class="box-title">
-      <span>1. Live Link Topology (Tap a node)</span>
+      <span>1. Live Link Topology (Click a node to assign)</span>
       <span id="graph-meta">5 NODES · 7 LINKS</span>
     </div>
-    <svg id="graph" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div id="inspect-line" class="status">Tap any node on the map to highlight its incoming and outgoing links.</div>
+    <svg id="graph" viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="inspect-line" class="status">Click any node circle on the map to view its links and assign its Role &amp; State.</div>
+    <div id="node-editor" class="node-editor hidden">
+      <div class="editor-head">
+        <span id="editor-title">NODE α</span>
+        <span id="editor-deg" style="color:var(--muted);font-size:10px;">DEG 0</span>
+      </div>
+      <div class="editor-controls">
+        <label class="editor-field">
+          Role
+          <select id="editor-role" onchange="onEditorChange('role', this.value)"></select>
+        </label>
+        <label class="editor-field">
+          State
+          <select id="editor-state" onchange="onEditorChange('state', this.value)"></select>
+        </label>
+      </div>
+    </div>
   </section>
 
   <!-- 2. FRAGMENTED CLUE LOG -->
@@ -516,10 +535,10 @@
       <span id="clue-tier" class="tag">DIRECT + RELATIONAL</span>
     </div>
     <div id="clues-list" class="clues"></div>
-    <div id="feedback" class="status">Assign both <b>Role</b> and <b>State</b> for every node below, then run a <b>Verify Sweep</b>.</div>
+    <div id="feedback" class="status">Click each node circle on the map to assign its <b>Role</b> and <b>State</b>, then run a <b>Verify Sweep</b>.</div>
   </section>
 
-  <!-- STEP-BY-STEP SOLUTION WALKTHROUGH (shown on Show Solution) -->
+  <!-- STEP-BY-STEP SOLUTION WALKTHROUGH (shown on Show Solution / End) -->
   <section id="solution-steps-panel" class="box wide hidden">
     <div class="box-title">
       <span>Step-by-Step Deduction Path</span>
@@ -528,15 +547,10 @@
     <div id="solution-steps-list" class="steps-list"></div>
   </section>
 
-  <!-- 3. DEDUCTION BOARD -->
-  <section class="box wide">
-    <div class="box-title">
-      <span>3. Deduction Matrix (Assign Role &amp; State)</span>
-      <span id="level-desc">MULTI-HOP &amp; NEGATIVE INFERENCES</span>
-    </div>
-    <div id="assign-grid" class="assign-grid"></div>
+  <!-- ACTION BAR -->
+  <section class="box wide" style="padding:12px 14px;">
     <div class="bar-row action-bar">
-      <span class="action-hint" style="font-size:11px;color:var(--muted);">A sweep reports exact match counts—never which specific node is wrong.</span>
+      <span class="action-hint" style="font-size:11px;color:var(--muted);">Assigned progress: <b id="m-assigned" style="color:var(--accent)">0/5</b> nodes complete. A sweep reports exact match counts only.</span>
       <div class="btns">
         <button id="btn-solution" onclick="showSolution()">SHOW SOLUTION</button>
         <button id="btn-next" class="primary" style="display:none;" onclick="startLevel()">NEXT CASE →</button>
@@ -572,6 +586,8 @@ const STORAGE_KEY = 'fogline_deduction_records_v1';
 const ALL_SYMS = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ'];
 const ALL_ROLES = ['SOURCE', 'RELAY', 'SINK', 'MIMIC', 'ANCHOR', 'GATE', 'NODE', 'VEX'];
 const STATES = ['ACTIVE', 'DORMANT', 'CORRUPT'];
+const STATE_SHORT = { ACTIVE: 'ACT', DORMANT: 'DRM', CORRUPT: 'CRP' };
+const STATE_COLOR = { ACTIVE: '#22c55e', DORMANT: '#38bdf8', CORRUPT: '#ef4444' };
 
 let level = 1;
 let caseNum = 0;
@@ -586,8 +602,8 @@ let nodes = [];
 let edges = [];
 let activeRoles = [];
 let guesses = [];
-let clues = []; // { text, isLie }
-let deductionSteps = []; // { head, body, kind }
+let clues = [];
+let deductionSteps = [];
 let hasLie = false;
 
 // Timer state
@@ -795,6 +811,14 @@ function getTwoHopTargets(idx) {
   return [...set];
 }
 
+function updateAssignedCount() {
+  const el = document.getElementById('m-assigned');
+  if (!el) return;
+  const done = guesses.filter(g => g.role && g.state).length;
+  el.textContent = `${done}/${nodes.length}`;
+  el.style.color = done === nodes.length ? 'var(--ok)' : 'var(--accent)';
+}
+
 function startLevel() {
   caseNum++;
   selectedIdx = null;
@@ -820,7 +844,7 @@ function startLevel() {
     ...Array(corruptCount).fill('CORRUPT')
   ]);
 
-  const cx = 280, cy = 160, rx = 188, ry = 108;
+  const cx = 280, cy = 166, rx = 188, ry = 108;
   nodes = syms.map((sym, i) => {
     const ang = -Math.PI / 2 + (i / cfg.nodeCount) * Math.PI * 2;
     return {
@@ -879,10 +903,11 @@ function startLevel() {
   document.getElementById('btn-solution').disabled = false;
   document.getElementById('btn-next').style.display = 'none';
   document.getElementById('solution-steps-panel').classList.add('hidden');
+  document.getElementById('node-editor').classList.add('hidden');
   document.getElementById('feedback').innerHTML = hasLie
-    ? `Warning: <b>1 clue</b> in the log is deliberately false. Cross-check contradictions, assign all ${nodes.length} nodes, and sweep.`
-    : `Assign both <b>Role</b> and <b>State</b> for all ${nodes.length} nodes below, then run a <b>Verify Sweep</b>.`;
-  document.getElementById('inspect-line').textContent = 'Tap any node on the map to highlight its incoming and outgoing links.';
+    ? `Warning: <b>1 clue</b> in the log is deliberately false. Click nodes to assign Role &amp; State, then sweep.`
+    : `Click each node circle on the map to assign its <b>Role</b> and <b>State</b>, then run a <b>Verify Sweep</b>.`;
+  document.getElementById('inspect-line').textContent = 'Click any node circle on the map to view its links and assign its Role & State.';
 
   startTimer();
   renderAll();
@@ -901,7 +926,6 @@ function buildClues(cfg, counts) {
   const mim = byRole('MIMIC');
   const anc = byRole('ANCHOR');
 
-  // Step 1: Global state count
   clues.push({
     text: `State distribution: <b>${counts.activeCount}</b> <i>ACTIVE</i>, <b>${counts.dormantCount}</b> <i>DORMANT</i>, <b>${counts.corruptCount}</b> <i>CORRUPT</i>.`,
     isLie: false
@@ -912,7 +936,6 @@ function buildClues(cfg, counts) {
     kind: 'normal'
   });
 
-  // Step 2: Early pin or Corrupt degree/link anchor
   const corruptNodes = nodes.filter(n => n.state === 'CORRUPT');
   if (!cfg.dropPin) {
     clues.push({
@@ -948,7 +971,6 @@ function buildClues(cfg, counts) {
     });
   }
 
-  // Step 3: SINK exclusion
   const notState = STATES.find(s => s !== snk.state);
   const otherRole = activeRoles.find(r => r !== 'SINK' && r !== 'SOURCE');
   clues.push({
@@ -961,7 +983,6 @@ function buildClues(cfg, counts) {
     kind: 'normal'
   });
 
-  // Step 4: RELAY incoming link
   const relIn = getIn(rel.idx);
   if (relIn.length) {
     const srcRelSym = nodes[relIn[0]].sym;
@@ -977,7 +998,6 @@ function buildClues(cfg, counts) {
     });
   }
 
-  // Step 5: SOURCE direct or 2-hop trace
   const srcTwoHop = getTwoHopTargets(src.idx);
   const srcOut = getOut(src.idx);
   if (cfg.useMultiHop && srcTwoHop.length) {
@@ -1006,7 +1026,6 @@ function buildClues(cfg, counts) {
     });
   }
 
-  // Step 6: ANCHOR state & link
   const ancOut = getOut(anc.idx);
   clues.push({
     text: `<b>ANCHOR</b> is currently <i>${anc.state}</i>${ancOut.length ? ` and connects out to <b>${nodes[ancOut[0]].sym}</b>` : ''}.`,
@@ -1018,7 +1037,6 @@ function buildClues(cfg, counts) {
     kind: 'normal'
   });
 
-  // Step 7: MIMIC state pairing
   const sameStateNode = nodes.find(n => n.idx !== mim.idx && n.state === mim.state);
   const targetComp = sameStateNode || anc;
   clues.push({
@@ -1031,7 +1049,6 @@ function buildClues(cfg, counts) {
     kind: 'normal'
   });
 
-  // Step 8+: Extra roles for 6-8 node graphs
   if (nodes.length >= 6) {
     const g = byRole('GATE');
     const gIn = getIn(g.idx);
@@ -1074,7 +1091,6 @@ function buildClues(cfg, counts) {
     });
   }
 
-  // Corrupted clue at LVL 4+
   if (cfg.includeLie) {
     const victim = nodes[Math.floor(Math.random() * nodes.length)];
     const falseState = STATES.find(s => s !== victim.state);
@@ -1089,7 +1105,6 @@ function buildClues(cfg, counts) {
     });
   }
 
-  // Final reconciliation step
   const finalSummary = nodes.map(n => `<b>${n.sym}</b>: ${n.role} / <i>${n.state}</i>`).join(' &nbsp;·&nbsp; ');
   deductionSteps.push({
     head: 'Final Verified Mapping',
@@ -1121,7 +1136,7 @@ function renderSolutionSteps() {
 
 function renderGraph() {
   const svg = document.getElementById('graph');
-  const R = nodes.length >= 7 ? 22 : 26;
+  const R = nodes.length >= 7 ? 24 : 28;
 
   const lines = edges.map(e => {
     const a = nodes[e.from], b = nodes[e.to];
@@ -1144,15 +1159,18 @@ function renderGraph() {
   const circles = nodes.map(n => {
     const isSel = selectedIdx === n.idx;
     const g = guesses[n.idx];
-    const roleLabel = g.role ? g.role.slice(0, 3) : '???';
-    const stateDot = g.state === 'ACTIVE' ? '#22c55e' : g.state === 'CORRUPT' ? '#ef4444' : g.state === 'DORMANT' ? '#38bdf8' : '#3f3f46';
+    const roleLabel = g.role ? g.role.slice(0, 3) : '---';
+    const stateLabel = g.state ? STATE_SHORT[g.state] : '---';
+    const stateColor = g.state ? STATE_COLOR[g.state] : '#52525b';
+    const ringStroke = isSel ? '#f59e0b' : (g.role && g.state ? stateColor : '#52525b');
 
     return `
       <g class="node-g" onclick="selectNode(${n.idx})">
-        <circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#0c0c0f" stroke="${isSel ? '#f59e0b' : '#52525b'}" stroke-width="${isSel ? '2.8' : '1.6'}" />
-        <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" fill="#e4e4e7" font-size="${R - 7}" font-weight="700" font-family="ui-monospace, monospace">${n.sym}</text>
-        <text x="${n.x}" y="${n.y + R + 14}" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="ui-monospace, monospace">${roleLabel}</text>
-        <circle cx="${n.x + R - 4}" cy="${n.y - R + 4}" r="4.5" fill="${stateDot}" />
+        <circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#0c0c0f" stroke="${ringStroke}" stroke-width="${isSel ? '2.8' : '1.7'}" />
+        <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" fill="#e4e4e7" font-size="${R - 10}" font-weight="700" font-family="ui-monospace, monospace">${n.sym}</text>
+        <text x="${n.x}" y="${n.y + 10}" text-anchor="middle" fill="${g.role ? '#f59e0b' : '#52525b'}" font-size="8.5" font-weight="700" font-family="ui-monospace, monospace">${roleLabel}</text>
+        <text x="${n.x}" y="${n.y + 19}" text-anchor="middle" fill="${stateColor}" font-size="7.5" font-weight="700" font-family="ui-monospace, monospace">${stateLabel}</text>
+        <circle cx="${n.x + R - 4}" cy="${n.y - R + 4}" r="4.5" fill="${stateColor}" />
       </g>
     `;
   }).join('');
@@ -1169,6 +1187,31 @@ function renderGraph() {
   `;
 }
 
+function renderNodeEditor() {
+  const editor = document.getElementById('node-editor');
+  if (selectedIdx === null) {
+    editor.classList.add('hidden');
+    return;
+  }
+  const n = nodes[selectedIdx];
+  const g = guesses[selectedIdx];
+
+  document.getElementById('editor-title').textContent = `NODE ${n.sym}`;
+  document.getElementById('editor-deg').textContent = `DEG ${getDeg(selectedIdx)}`;
+
+  const roleSel = document.getElementById('editor-role');
+  roleSel.innerHTML = `<option value="">Select Role...</option>` +
+    activeRoles.map(r => `<option value="${r}" ${g.role === r ? 'selected' : ''}>${r}</option>`).join('');
+  roleSel.disabled = gameOver;
+
+  const stateSel = document.getElementById('editor-state');
+  stateSel.innerHTML = `<option value="">Select State...</option>` +
+    STATES.map(s => `<option value="${s}" ${g.state === s ? 'selected' : ''}>${s}</option>`).join('');
+  stateSel.disabled = gameOver;
+
+  editor.classList.remove('hidden');
+}
+
 function selectNode(idx) {
   selectedIdx = idx;
   const n = nodes[idx];
@@ -1176,12 +1219,15 @@ function selectNode(idx) {
   const outs = getOut(idx).map(i => nodes[i].sym).join(', ') || 'none';
   const twoHop = getTwoHopTargets(idx).map(i => nodes[i].sym).join(', ') || 'none';
   document.getElementById('inspect-line').innerHTML = `<b>${n.sym}</b> (deg ${getDeg(idx)}) · In: <i>${ins}</i> | Out: <i>${outs}</i> | 2-Hop: <i>${twoHop}</i>`;
-  renderAll();
+  renderGraph();
+  renderNodeEditor();
 }
 
-function setGuess(idx, field, val) {
-  guesses[idx][field] = val;
+function onEditorChange(field, val) {
+  if (selectedIdx === null || gameOver) return;
+  guesses[selectedIdx][field] = val;
   renderGraph();
+  updateAssignedCount();
 }
 
 function renderClues() {
@@ -1189,23 +1235,6 @@ function renderClues() {
     const lieClass = gameOver && c.isLie ? 'lie-revealed' : '';
     const lieTag = gameOver && c.isLie ? ' <span class="tag crit" style="margin-left:6px;">CORRUPTED</span>' : '';
     return `<div class="clue ${lieClass}"><span style="color:var(--muted);margin-right:6px;">#${i + 1}</span>${c.text}${lieTag}</div>`;
-  }).join('');
-}
-
-function renderAssignGrid() {
-  document.getElementById('assign-grid').innerHTML = nodes.map(n => {
-    const g = guesses[n.idx];
-    const isSel = selectedIdx === n.idx;
-    const lockCls = gameOver ? (wasRevealed ? 'locked-rev' : (g.role === n.role && g.state === n.state ? 'locked-ok' : '')) : '';
-    const roleOpts = `<option value="">Role...</option>` + activeRoles.map(r => `<option value="${r}" ${g.role === r ? 'selected' : ''}>${r}</option>`).join('');
-    const stateOpts = `<option value="">State...</option>` + STATES.map(s => `<option value="${s}" ${g.state === s ? 'selected' : ''}>${s}</option>`).join('');
-    return `
-      <div class="assign-card ${isSel ? 'selected' : ''} ${lockCls}" onclick="selectedIdx=${n.idx};renderGraph();">
-        <div class="assign-head"><span>NODE ${n.sym}</span><span style="font-size:10px;color:var(--muted);">DEG ${getDeg(n.idx)}</span></div>
-        <select ${gameOver ? 'disabled' : ''} onchange="setGuess(${n.idx}, 'role', this.value)">${roleOpts}</select>
-        <select ${gameOver ? 'disabled' : ''} onchange="setGuess(${n.idx}, 'state', this.value)">${stateOpts}</select>
-      </div>
-    `;
   }).join('');
 }
 
@@ -1234,7 +1263,7 @@ function showSolution() {
 function verifySweep() {
   if (gameOver) return;
   if (guesses.some(g => !g.role || !g.state)) {
-    document.getElementById('feedback').innerHTML = `<b class="amber">INCOMPLETE:</b> Assign both Role and State to all ${nodes.length} nodes before sweeping.`;
+    document.getElementById('feedback').innerHTML = `<b class="amber">INCOMPLETE:</b> Click each node circle and assign both Role and State to all ${nodes.length} nodes before sweeping.`;
     return;
   }
 
@@ -1259,8 +1288,7 @@ function verifySweep() {
     document.getElementById('btn-next').style.display = 'inline-block';
     document.getElementById('feedback').innerHTML = `<b class="ok">WEB SOLVED (${exactNodes}/${nodes.length} EXACT in ${formatTime(elapsedSec)})</b> · Advancing to <b>LVL ${level}</b>.`;
     renderSolutionSteps();
-    renderClues();
-    renderAssignGrid();
+    renderAll();
     return;
   }
 
@@ -1277,8 +1305,7 @@ function verifySweep() {
     const truth = nodes.map(n => `<b>${n.sym}</b>=${n.role}/${n.state}`).join(' · ');
     document.getElementById('feedback').innerHTML = `<b class="bad">SWEEPS EXHAUSTED (${formatTime(elapsedSec)}).</b> Actual web: ${truth}`;
     renderSolutionSteps();
-    renderClues();
-    renderAssignGrid();
+    renderAll();
     return;
   }
 
@@ -1288,8 +1315,9 @@ function verifySweep() {
 
 function renderAll() {
   renderGraph();
+  renderNodeEditor();
   renderClues();
-  renderAssignGrid();
+  updateAssignedCount();
 }
 
 document.getElementById('btn-guide').textContent = 'HIDE GUIDE';
